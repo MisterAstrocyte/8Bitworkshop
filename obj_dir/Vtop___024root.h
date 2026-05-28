@@ -19,7 +19,6 @@ class alignas(VL_CACHE_LINE_BYTES) Vtop___024root final {
     VL_OUT8(hsync,0,0);
     VL_OUT8(vsync,0,0);
     VL_OUT8(rgb,2,0);
-    CData/*0:0*/ top__DOT__vsync_d;
     CData/*0:0*/ top__DOT__hvsync__DOT__end_of_line;
     CData/*0:0*/ __VstlFirstIteration;
     CData/*0:0*/ __VstlPhaseResult;
@@ -30,7 +29,6 @@ class alignas(VL_CACHE_LINE_BYTES) Vtop___024root final {
     CData/*0:0*/ __VnbaPhaseResult;
     SData/*8:0*/ top__DOT__hpos;
     SData/*8:0*/ top__DOT__vpos;
-    SData/*8:0*/ top__DOT__frame;
     IData/*31:0*/ __VactIterCount;
     VlUnpacked<QData/*63:0*/, 1> __VstlTriggered;
     VlUnpacked<QData/*63:0*/, 1> __VicoTriggered;

@@ -98,52 +98,20 @@ VL_ATTR_COLD void Vtop___024root___stl_sequent__TOP__0(Vtop___024root* vlSelf) {
     // Locals
     CData/*0:0*/ top__DOT__display_on;
     top__DOT__display_on = 0;
-    CData/*7:0*/ top__DOT__box_x;
-    top__DOT__box_x = 0;
-    CData/*7:0*/ top__DOT__box_y;
-    top__DOT__box_y = 0;
-    CData/*0:0*/ __VdfgRegularize_h6e95ff9d_0_0;
-    __VdfgRegularize_h6e95ff9d_0_0 = 0;
     // Body
     vlSelfRef.top__DOT__hvsync__DOT__end_of_line = 
         ((IData)(vlSelfRef.reset) | (0x0134U == (IData)(vlSelfRef.top__DOT__hpos)));
     top__DOT__display_on = ((0x0100U > (IData)(vlSelfRef.top__DOT__hpos)) 
                             & (0x00f0U > (IData)(vlSelfRef.top__DOT__vpos)));
-    top__DOT__box_x = (0x000000ffU & ((0x00000080U 
-                                       & (IData)(vlSelfRef.top__DOT__frame))
-                                       ? ((IData)(0xffU) 
-                                          - (0x000000feU 
-                                             & ((IData)(vlSelfRef.top__DOT__frame) 
-                                                << 1U)))
-                                       : (0x000000feU 
-                                          & ((IData)(vlSelfRef.top__DOT__frame) 
-                                             << 1U))));
-    top__DOT__box_y = (0x000000ffU & ((IData)(vlSelfRef.top__DOT__frame) 
-                                      + (0x0000007fU 
-                                         & (IData)(vlSelfRef.top__DOT__frame))));
-    __VdfgRegularize_h6e95ff9d_0_0 = ((((IData)(vlSelfRef.top__DOT__hpos) 
-                                        >= (IData)(top__DOT__box_x)) 
-                                       & (((IData)(vlSelfRef.top__DOT__hpos) 
-                                           < ((IData)(0x00000010U) 
-                                              + (IData)(top__DOT__box_x))) 
-                                          & (((IData)(vlSelfRef.top__DOT__vpos) 
-                                              >= (IData)(top__DOT__box_y)) 
-                                             & ((IData)(vlSelfRef.top__DOT__vpos) 
-                                                < ((IData)(0x00000010U) 
-                                                   + (IData)(top__DOT__box_y)))))) 
-                                      | ((0U == (IData)(vlSelfRef.top__DOT__hpos)) 
-                                         | ((0x00ffU 
-                                             == (IData)(vlSelfRef.top__DOT__hpos)) 
-                                            | ((0U 
-                                                == (IData)(vlSelfRef.top__DOT__vpos)) 
-                                               | (0x00efU 
-                                                  == (IData)(vlSelfRef.top__DOT__vpos))))));
-    vlSelfRef.rgb = ((((((IData)(vlSelfRef.top__DOT__hpos) 
-                         >> 7U) | (IData)(__VdfgRegularize_h6e95ff9d_0_0)) 
-                       & (IData)(top__DOT__display_on)) 
-                      << 2U) | (3U & ((((IData)(vlSelfRef.top__DOT__hpos) 
-                                        >> 5U) | (- (IData)((IData)(__VdfgRegularize_h6e95ff9d_0_0)))) 
-                                      & (- (IData)((IData)(top__DOT__display_on))))));
+    vlSelfRef.rgb = ((0x7ffffffcU & (((IData)(vlSelfRef.top__DOT__hpos) 
+                                      >> 1U) & ((IData)(top__DOT__display_on) 
+                                                << 2U))) 
+                     | ((0x3ffffffeU & (((IData)(vlSelfRef.top__DOT__vpos) 
+                                         >> 2U) & ((IData)(top__DOT__display_on) 
+                                                   << 1U))) 
+                        | (((0U == (7U & (IData)(vlSelfRef.top__DOT__vpos))) 
+                            | (0U == (7U & (IData)(vlSelfRef.top__DOT__hpos)))) 
+                           & (IData)(top__DOT__display_on))));
 }
 
 VL_ATTR_COLD void Vtop___024root___eval_stl(Vtop___024root* vlSelf) {
@@ -153,12 +121,6 @@ VL_ATTR_COLD void Vtop___024root___eval_stl(Vtop___024root* vlSelf) {
     // Locals
     CData/*0:0*/ __Vinline__stl_sequent__TOP__0_top__DOT__display_on;
     __Vinline__stl_sequent__TOP__0_top__DOT__display_on = 0;
-    CData/*7:0*/ __Vinline__stl_sequent__TOP__0_top__DOT__box_x;
-    __Vinline__stl_sequent__TOP__0_top__DOT__box_x = 0;
-    CData/*7:0*/ __Vinline__stl_sequent__TOP__0_top__DOT__box_y;
-    __Vinline__stl_sequent__TOP__0_top__DOT__box_y = 0;
-    CData/*0:0*/ __Vinline__stl_sequent__TOP__0___VdfgRegularize_h6e95ff9d_0_0;
-    __Vinline__stl_sequent__TOP__0___VdfgRegularize_h6e95ff9d_0_0 = 0;
     // Body
     if ((1ULL & vlSelfRef.__VstlTriggered[0U])) {
         vlSelfRef.top__DOT__hvsync__DOT__end_of_line 
@@ -167,36 +129,17 @@ VL_ATTR_COLD void Vtop___024root___eval_stl(Vtop___024root* vlSelf) {
         __Vinline__stl_sequent__TOP__0_top__DOT__display_on 
             = ((0x0100U > (IData)(vlSelfRef.top__DOT__hpos)) 
                & (0x00f0U > (IData)(vlSelfRef.top__DOT__vpos)));
-        __Vinline__stl_sequent__TOP__0_top__DOT__box_x 
-            = (0x000000ffU & ((0x00000080U & (IData)(vlSelfRef.top__DOT__frame))
-                               ? ((IData)(0xffU) - 
-                                  (0x000000feU & ((IData)(vlSelfRef.top__DOT__frame) 
-                                                  << 1U)))
-                               : (0x000000feU & ((IData)(vlSelfRef.top__DOT__frame) 
-                                                 << 1U))));
-        __Vinline__stl_sequent__TOP__0_top__DOT__box_y 
-            = (0x000000ffU & ((IData)(vlSelfRef.top__DOT__frame) 
-                              + (0x0000007fU & (IData)(vlSelfRef.top__DOT__frame))));
-        __Vinline__stl_sequent__TOP__0___VdfgRegularize_h6e95ff9d_0_0 
-            = ((((IData)(vlSelfRef.top__DOT__hpos) 
-                 >= __Vinline__stl_sequent__TOP__0_top__DOT__box_x) 
-                & (((IData)(vlSelfRef.top__DOT__hpos) 
-                    < ((IData)(0x00000010U) + (IData)(__Vinline__stl_sequent__TOP__0_top__DOT__box_x))) 
-                   & (((IData)(vlSelfRef.top__DOT__vpos) 
-                       >= __Vinline__stl_sequent__TOP__0_top__DOT__box_y) 
-                      & ((IData)(vlSelfRef.top__DOT__vpos) 
-                         < ((IData)(0x00000010U) + (IData)(__Vinline__stl_sequent__TOP__0_top__DOT__box_y)))))) 
-               | ((0U == (IData)(vlSelfRef.top__DOT__hpos)) 
-                  | ((0x00ffU == (IData)(vlSelfRef.top__DOT__hpos)) 
-                     | ((0U == (IData)(vlSelfRef.top__DOT__vpos)) 
-                        | (0x00efU == (IData)(vlSelfRef.top__DOT__vpos))))));
-        vlSelfRef.rgb = ((((((IData)(vlSelfRef.top__DOT__hpos) 
-                             >> 7U) | __Vinline__stl_sequent__TOP__0___VdfgRegularize_h6e95ff9d_0_0) 
-                           & __Vinline__stl_sequent__TOP__0_top__DOT__display_on) 
-                          << 2U) | (3U & ((((IData)(vlSelfRef.top__DOT__hpos) 
-                                            >> 5U) 
-                                           | (- (IData)(__Vinline__stl_sequent__TOP__0___VdfgRegularize_h6e95ff9d_0_0))) 
-                                          & (- (IData)(__Vinline__stl_sequent__TOP__0_top__DOT__display_on)))));
+        vlSelfRef.rgb = ((0x7ffffffcU & (((IData)(vlSelfRef.top__DOT__hpos) 
+                                          >> 1U) & 
+                                         ((IData)(__Vinline__stl_sequent__TOP__0_top__DOT__display_on) 
+                                          << 2U))) 
+                         | ((0x3ffffffeU & (((IData)(vlSelfRef.top__DOT__vpos) 
+                                             >> 2U) 
+                                            & ((IData)(__Vinline__stl_sequent__TOP__0_top__DOT__display_on) 
+                                               << 1U))) 
+                            | (((0U == (7U & (IData)(vlSelfRef.top__DOT__vpos))) 
+                                | (0U == (7U & (IData)(vlSelfRef.top__DOT__hpos)))) 
+                               & __Vinline__stl_sequent__TOP__0_top__DOT__display_on)));
     }
 }
 
@@ -262,8 +205,6 @@ VL_ATTR_COLD void Vtop___024root___ctor_var_reset(Vtop___024root* vlSelf) {
     vlSelf->rgb = 0;
     vlSelf->top__DOT__hpos = 0;
     vlSelf->top__DOT__vpos = 0;
-    vlSelf->top__DOT__frame = 0;
-    vlSelf->top__DOT__vsync_d = 0;
     vlSelf->top__DOT__hvsync__DOT__end_of_line = 0;
     for (int __Vi0 = 0; __Vi0 < 1; ++__Vi0) {
         vlSelf->__VstlTriggered[__Vi0] = 0;
