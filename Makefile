@@ -5,13 +5,20 @@
 #   make run        build + launch the SDL viewer
 #   make clean
 #
+# Default build is the 3D-walk raycaster (raycast.v). Walk it with WASD.
+#
 # Use your own sources / top module like this:
 #   make TOP=racing SRCS="racing.v hvsync_generator.v"
 #   make SWITCHES=1            # if your top module has `input [7:0] switches;`
+#
+# To build the original colour-bar test pattern instead:
+#   make SWITCHES= SRCS="top.v hvsync_generator.v"
 
-TOP    ?= top
-SRCS   ?= top.v hvsync_generator.v
-VFLAGS ?= -Wno-fatal --x-assign fast --x-initial fast
+# raycast.v reads WASD via `switches`, so SWITCHES is on by default.
+TOP      ?= top
+SRCS     ?= raycast.v hvsync_generator.v
+SWITCHES ?= 1
+VFLAGS   ?= -Wno-fatal --x-assign fast --x-initial fast
 
 VCLASS := V$(TOP)
 GEN    := sim_top.gen.h

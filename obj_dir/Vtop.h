@@ -32,7 +32,8 @@ class alignas(VL_CACHE_LINE_BYTES) Vtop VL_NOT_FINAL : public VerilatedModel {
     VL_IN8(&reset,0,0);
     VL_OUT8(&hsync,0,0);
     VL_OUT8(&vsync,0,0);
-    VL_OUT8(&rgb,2,0);
+    VL_IN8(&switches,7,0);
+    VL_OUT(&rgb,23,0);
 
     // CELLS
     // Public to allow access to /* verilator public */ items.

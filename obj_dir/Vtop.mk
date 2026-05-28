@@ -37,7 +37,7 @@ VM_PREFIX = Vtop
 VM_MODPREFIX = Vtop
 # User CFLAGS (from -CFLAGS on Verilator command line)
 VM_USER_CFLAGS = \
-  -I/home/davidfaraday95/8bitworkshop -I/usr/include/SDL2 -D_REENTRANT  \
+  -I/home/davidfaraday95/8bitworkshop -I/usr/include/SDL2 -D_REENTRANT -DSWITCHES \
 
 # User LDLIBS (from -LDFLAGS on Verilator command line)
 VM_USER_LDLIBS = \

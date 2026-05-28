@@ -13,6 +13,7 @@ Vtop::Vtop(VerilatedContext* _vcontextp__, const char* _vcname__)
     , reset{vlSymsp->TOP.reset}
     , hsync{vlSymsp->TOP.hsync}
     , vsync{vlSymsp->TOP.vsync}
+    , switches{vlSymsp->TOP.switches}
     , rgb{vlSymsp->TOP.rgb}
     , rootp{&(vlSymsp->TOP)}
 {

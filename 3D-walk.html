@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D Walk — first-person walkthrough of the 2D model</title>
+<style>
+  :root { --bg:#0b0d10; --fg:#d8dee9; --accent:#5fd3ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  #wrap { display:flex; flex-direction:column; height:100%; }
+  header { padding:8px 12px; border-bottom:1px solid #1c2128; display:flex;
+    gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:14px; margin:0; color:var(--accent); font-weight:600; }
+  header .hint { font-size:12px; opacity:.8; }
+  header kbd { background:#1c2128; border:1px solid #30363d; border-bottom-width:2px;
+    border-radius:4px; padding:1px 5px; font-size:11px; }
+  #stage { position:relative; flex:1; overflow:hidden; }
+  /* Main 3D view fills the stage; rendered at low res and upscaled for the 8-bit look. */
+  #view { position:absolute; inset:0; width:100%; height:100%; display:block;
+    image-rendering: pixelated; background:#000; cursor: crosshair; }
+  /* 2D source map (the "2D model") shown as a minimap overlay. */
+  #map { position:absolute; right:12px; top:12px; border:2px solid #30363d;
+    background:#000; image-rendering: pixelated; box-shadow:0 4px 16px rgba(0,0,0,.6); }
+  #fps { position:absolute; left:12px; top:12px; font-size:12px; padding:4px 8px;
+    background:rgba(0,0,0,.5); border:1px solid #30363d; border-radius:4px; }
+  #overlay { position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; background:rgba(0,0,0,.55); text-align:center; }
+  #overlay div { max-width:480px; }
+  #overlay button { margin-top:14px; background:var(--accent); color:#04222e;
+    border:0; padding:10px 18px; font-size:14px; font-weight:700; border-radius:6px;
+    cursor:pointer; font-family:inherit; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>3D&nbsp;WALK</h1>
+    <span class="hint">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;·&nbsp;
+      <kbd>&larr;</kbd><kbd>&rarr;</kbd> or mouse — turn &nbsp;·&nbsp;
+      <kbd>Shift</kbd> run &nbsp;·&nbsp; <kbd>Esc</kbd> release mouse
+    </span>
+  </header>
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <canvas id="map" width="160" height="160"></canvas>
+    <div id="fps">--- fps</div>
+    <div id="overlay"><div>
+      <h2 style="margin:0 0 8px;color:var(--accent)">Walk the 2D model in 3D</h2>
+      <p style="margin:0;font-size:13px;opacity:.85">
+        The grid map on the right is the 2D model. Click to enter and explore it
+        in first person. Use <b>WASD</b> to walk and the mouse (or arrow keys) to look.
+      </p>
+      <button id="startBtn">Click to enter</button>
+    </div></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ *
+ * 3D Walk — a dependency-free raycaster that renders a 2D tile map
+ * (the "2D model") as a walkable first-person 3D world.
+ *
+ * No libraries, no build step: open this file in a browser. This keeps
+ * the same "just open it" toolchain as the other standalone demos.
+ * ------------------------------------------------------------------ */
+
+/* --- The 2D model: a tile map. 0 = empty/floor, >0 = a wall (colour id). --- */
+const MAP = [
+  "1111111111111111",
+  "1000000000000001",
+  "1011110001111101",
+  "1010000000000101",
+  "1010222200022101",
+  "1010200000002101",
+  "1000200030002001",
+  "1000200000002001",
+  "1010200000002101",
+  "1010222200222101",
+  "1010000000000101",
+  "1011110001111101",
+  "1000000000000001",
+  "1000044000044001",
+  "1000000000000001",
+  "1111111111111111",
+];
+const MAP_H = MAP.length;
+const MAP_W = MAP[0].length;
+const tile = (x, y) => {
+  if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return 1;
+  return MAP[y|0].charCodeAt(x|0) - 48; // '0'->0, '1'->1, ...
+};
+
+/* Wall colours by tile id (base colour; shaded per face/distance). */
+const WALL_COLORS = {
+  1: [120, 130, 150], // grey outer wall
+  2: [200, 90, 70],   // red room
+  3: [90, 180, 120],  // green pillar
+  4: [210, 180, 80],  // yellow blocks
+};
+
+/* --- Player state --- */
+const player = {
+  x: 8.0, y: 7.0,     // position in map cells (start in open centre area)
+  dir: -Math.PI / 2,  // facing angle (radians)
+  fov: Math.PI / 3,   // 60-degree field of view
+};
+const MOVE_SPEED = 3.0;   // cells per second
+const RUN_MULT   = 1.9;
+const TURN_SPEED = 2.4;   // radians per second
+const RADIUS     = 0.22;  // collision radius
+
+/* --- Canvases --- */
+const view = document.getElementById("view");
+const vctx = view.getContext("2d", { alpha: false });
+const mapCv = document.getElementById("map");
+const mctx = mapCv.getContext("2d");
+const fpsEl = document.getElementById("fps");
+const overlay = document.getElementById("overlay");
+const startBtn = document.getElementById("startBtn");
+
+/* Internal render resolution (low for the pixelated 8-bit look, then upscaled). */
+let RW = 320, RH = 200;
+function resize() {
+  const r = view.getBoundingClientRect();
+  const aspect = r.width / r.height || 1.6;
+  RW = 320;
+  RH = Math.max(120, Math.round(RW / aspect));
+  view.width = RW;
+  view.height = RH;
+}
+window.addEventListener("resize", resize);
+
+/* --- Input --- */
+const keys = Object.create(null);
+addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Space"].includes(e.code)) e.preventDefault();
+});
+addEventListener("keyup", e => { keys[e.code] = false; });
+
+/* Mouse-look via pointer lock. */
+view.addEventListener("click", () => view.requestPointerLock && view.requestPointerLock());
+startBtn.addEventListener("click", () => {
+  overlay.style.display = "none";
+  view.requestPointerLock && view.requestPointerLock();
+});
+document.addEventListener("mousemove", e => {
+  if (document.pointerLockElement === view) {
+    player.dir += e.movementX * 0.0025;
+  }
+});
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement !== view) overlay.style.display = "flex";
+});
+
+/* --- Movement with simple axis-separated collision --- */
+function tryMove(nx, ny) {
+  // Move X then Y so we slide along walls instead of sticking.
+  if (tile(nx + Math.sign(nx - player.x) * RADIUS, player.y) === 0) player.x = nx;
+  if (tile(player.x, ny + Math.sign(ny - player.y) * RADIUS) === 0) player.y = ny;
+}
+function update(dt) {
+  if (keys["ArrowLeft"])  player.dir -= TURN_SPEED * dt;
+  if (keys["ArrowRight"]) player.dir += TURN_SPEED * dt;
+
+  let speed = MOVE_SPEED * dt * ((keys["ShiftLeft"]||keys["ShiftRight"]) ? RUN_MULT : 1);
+  let fwd = 0, strafe = 0;
+  if (keys["KeyW"] || keys["ArrowUp"])   fwd += 1;
+  if (keys["KeyS"] || keys["ArrowDown"]) fwd -= 1;
+  if (keys["KeyD"]) strafe += 1;
+  if (keys["KeyA"]) strafe -= 1;
+
+  if (fwd || strafe) {
+    const cos = Math.cos(player.dir), sin = Math.sin(player.dir);
+    const dx = (cos * fwd - sin * strafe);
+    const dy = (sin * fwd + cos * strafe);
+    const len = Math.hypot(dx, dy) || 1;
+    tryMove(player.x + dx / len * speed, player.y + dy / len * speed);
+  }
+}
+
+/* --- Raycasting renderer (DDA grid traversal) --- */
+function render() {
+  // Ceiling and floor.
+  vctx.fillStyle = "#0c1018"; vctx.fillRect(0, 0, RW, RH / 2);
+  vctx.fillStyle = "#181c22"; vctx.fillRect(0, RH / 2, RW, RH / 2);
+
+  const cos = Math.cos(player.dir), sin = Math.sin(player.dir);
+  for (let col = 0; col < RW; col++) {
+    // Camera-plane x in [-1, 1], then ray direction for this column.
+    const camX = (2 * col / RW - 1) * Math.tan(player.fov / 2);
+    const rdx = cos - sin * camX;
+    const rdy = sin + cos * camX;
+
+    let mapX = player.x | 0, mapY = player.y | 0;
+    const deltaX = Math.abs(1 / rdx), deltaY = Math.abs(1 / rdy);
+    let stepX, stepY, sideX, sideY;
+    if (rdx < 0) { stepX = -1; sideX = (player.x - mapX) * deltaX; }
+    else         { stepX =  1; sideX = (mapX + 1 - player.x) * deltaX; }
+    if (rdy < 0) { stepY = -1; sideY = (player.y - mapY) * deltaY; }
+    else         { stepY =  1; sideY = (mapY + 1 - player.y) * deltaY; }
+
+    let hit = 0, side = 0, guard = 0;
+    while (!hit && guard++ < 64) {
+      if (sideX < sideY) { sideX += deltaX; mapX += stepX; side = 0; }
+      else               { sideY += deltaY; mapY += stepY; side = 1; }
+      hit = tile(mapX, mapY);
+    }
+    if (!hit) continue;
+
+    // Perpendicular distance (avoids fisheye).
+    const dist = side === 0
+      ? (sideX - deltaX)
+      : (sideY - deltaY);
+    const lineH = Math.min(RH * 4, (RH / Math.max(dist, 0.0001)) | 0);
+    const y0 = ((RH - lineH) / 2) | 0;
+
+    // Shade: darker for y-sides and with distance, for a sense of depth.
+    const base = WALL_COLORS[hit] || [160,160,160];
+    const fog = Math.max(0.25, 1 - dist / 14);
+    const sideMul = side === 1 ? 0.72 : 1.0;
+    const r = base[0] * fog * sideMul | 0;
+    const g = base[1] * fog * sideMul | 0;
+    const b = base[2] * fog * sideMul | 0;
+    vctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+    vctx.fillRect(col, y0, 1, lineH);
+  }
+}
+
+/* --- Minimap: draws the 2D model + the player and view cone. --- */
+function renderMap() {
+  const s = mapCv.width / MAP_W;
+  mctx.fillStyle = "#000"; mctx.fillRect(0, 0, mapCv.width, mapCv.height);
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const t = tile(x, y);
+      if (t === 0) continue;
+      const c = WALL_COLORS[t] || [160,160,160];
+      mctx.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+      mctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  // View cone.
+  mctx.strokeStyle = "rgba(95,211,255,.5)";
+  mctx.beginPath();
+  for (let a = -player.fov/2; a <= player.fov/2; a += player.fov/2) {
+    mctx.moveTo(player.x * s, player.y * s);
+    mctx.lineTo((player.x + Math.cos(player.dir + a) * 3) * s,
+                (player.y + Math.sin(player.dir + a) * 3) * s);
+  }
+  mctx.stroke();
+  // Player dot.
+  mctx.fillStyle = "#5fd3ff";
+  mctx.beginPath();
+  mctx.arc(player.x * s, player.y * s, Math.max(2, s * 0.3), 0, Math.PI * 2);
+  mctx.fill();
+}
+
+/* --- Main loop --- */
+let last = performance.now(), fpsAcc = 0, fpsFrames = 0;
+function loop(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.1) dt = 0.1; // clamp after tab switches
+  update(dt);
+  render();
+  renderMap();
+
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc >= 0.5) {
+    fpsEl.textContent = Math.round(fpsFrames / fpsAcc) + " fps";
+    fpsAcc = 0; fpsFrames = 0;
+  }
+  requestAnimationFrame(loop);
+}
+
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

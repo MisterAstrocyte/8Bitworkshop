@@ -5,12 +5,20 @@
 //
 // Controls:
 //   R            hold to assert reset
-//   1 2 3 4      toggle switch bits (only if your top module has `switches`)
-//   arrows/WASD  drive `switches` bits too (see mapping below)
 //   ESC / close  quit
 //
+// When built with SWITCHES (the default for the raycast.v 3D walk), the keys
+// drive the 8-bit `switches` port. The mapping matches raycast.v:
+//   W / Up      switches[0]  walk forward
+//   S / Down    switches[1]  walk backward
+//   A / Left    switches[2]  turn left
+//   D / Right   switches[3]  turn right
+//   Q           switches[4]  strafe left
+//   E           switches[5]  strafe right
+//   Shift       switches[6]  run (move faster)
+//
 // If your top module declares `input [7:0] switches;` compile with
-// SWITCHES=1 (the Makefile does this automatically when the signal exists).
+// SWITCHES=1 (the Makefile does this automatically for the default build).
 // ---------------------------------------------------------------------------
 #include <verilated.h>
 #include <SDL2/SDL.h>
@@ -53,14 +61,13 @@ int main(int argc, char** argv) {
                     case SDLK_ESCAPE: running = false; break;
                     case SDLK_r: key_reset = down; break;
 #ifdef SWITCHES
-                    case SDLK_UP: case SDLK_w:    if(down) switches|=1;  else switches&=~1;  break;
-                    case SDLK_DOWN: case SDLK_s:  if(down) switches|=2;  else switches&=~2;  break;
-                    case SDLK_LEFT: case SDLK_a:  if(down) switches|=4;  else switches&=~4;  break;
-                    case SDLK_RIGHT: case SDLK_d: if(down) switches|=8;  else switches&=~8;  break;
-                    case SDLK_1: if(down) switches^=16; break;
-                    case SDLK_2: if(down) switches^=32; break;
-                    case SDLK_3: if(down) switches^=64; break;
-                    case SDLK_4: if(down) switches^=128; break;
+                    case SDLK_UP: case SDLK_w:    if(down) switches|=1;   else switches&=~1;   break; // forward
+                    case SDLK_DOWN: case SDLK_s:  if(down) switches|=2;   else switches&=~2;   break; // backward
+                    case SDLK_LEFT: case SDLK_a:  if(down) switches|=4;   else switches&=~4;   break; // turn left
+                    case SDLK_RIGHT: case SDLK_d: if(down) switches|=8;   else switches&=~8;   break; // turn right
+                    case SDLK_q: if(down) switches|=16;  else switches&=~16;  break; // strafe left
+                    case SDLK_e: if(down) switches|=32;  else switches&=~32;  break; // strafe right
+                    case SDLK_LSHIFT: case SDLK_RSHIFT: if(down) switches|=64; else switches&=~64; break; // run
 #endif
                     default: break;
                 }

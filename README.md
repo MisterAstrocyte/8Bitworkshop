@@ -10,12 +10,19 @@ It is designed so the example projects you build on 8bitworkshop — from a VGA
 test pattern, to a racing game, up to a full CPU — drop in unchanged, because
 the module interface is identical.
 
+**The default build is a walkable 3D world** (`raycast.v`): a Verilog
+raycaster that renders the 2D tile map in `3D-walk.html` as a first-person 3D
+scene you steer with **WASD**. It is the hardware twin of that standalone HTML
+demo, running through the very same Verilator CRT harness.
+
 ## What you get
 
 | file | purpose |
 |------|---------|
+| `raycast.v` | **the 3D walk** — a WASD-steerable first-person raycaster (default build) |
+| `3D-walk.html` | the original browser raycaster `raycast.v` is modelled on (just open it) |
 | `hvsync_generator.v` | NTSC-style 256×240 sync generator (drop-in, standard ports) |
-| `top.v` | an animated colour-bar test pattern that runs out of the box |
+| `top.v` | an animated colour-bar test pattern (alternate build, see below) |
 | `crt.h` | the CRT beam-racer (shared) |
 | `main_sdl.cpp` | live real-time window |
 | `main_headless.cpp` | renders a frame to a `.ppm` image (no display needed) |
@@ -23,7 +30,7 @@ the module interface is identical.
 
 ## 1. Install dependencies
 
-**Ubuntu / Debian**
+**Ubuntu / Debian (e.g. Ubuntu 22.04)**
 ```
 sudo apt-get install verilator g++ make libsdl2-dev
 ```
@@ -33,19 +40,44 @@ brew install verilator sdl2
 ```
 (Verilator 5.x recommended; 4.x also works.)
 
-## 2. Run the test pattern
+## 2. Run the 3D walk
 
 ```
 make run
 ```
-A window opens showing colour bars, a white border, and a drifting box.
-You verified your toolchain works. Press **R** to reset, **ESC** to quit.
+A window opens inside the simulated CRT showing a first-person view of the 2D
+maze. Walk around:
+
+| key | action |
+|-----|--------|
+| **W** / ↑ | walk forward |
+| **S** / ↓ | walk backward |
+| **A** / ← | turn left |
+| **D** / → | turn right |
+| **Q** / **E** | strafe left / right |
+| **Shift** | run (move faster) |
+| **R** | reset to the start position |
+| **Esc** | quit |
+
+The maze layout and wall colours come straight from the tile map at the top of
+`raycast.v` (identical to the `MAP` in `3D-walk.html`). Edit that map — or the
+`WALL_COLORS` cases — and rebuild to change the world.
 
 No display handy? Render a screenshot instead:
 ```
 make headless
 ./sim_headless 30 frame.ppm      # simulate 30 frames, dump the last one
 ```
+
+### Run the colour-bar test pattern instead
+
+The original animated test pattern (`top.v`) is still here. It has no
+`switches` input, so turn switches off when building it:
+```
+make SWITCHES= SRCS="top.v hvsync_generator.v" run
+```
+A window opens showing colour bars, a white border, and a drifting box —
+handy to confirm your toolchain works before exploring the 3D world.
 
 ## 3. Run YOUR Verilog
 
@@ -82,8 +114,9 @@ If your `top` has `input [7:0] switches;` (buttons/paddles), build with:
 ```
 make SWITCHES=1 TOP=top SRCS="mygame.v hvsync_generator.v"
 ```
-Then arrow keys / WASD and number keys 1–4 drive the `switches` bits. Edit the
-key map in `main_sdl.cpp` to taste.
+Then WASD / arrow keys, Q / E and Shift drive the `switches` bits (the mapping
+the 3D walk uses — see the table above and the comments in `main_sdl.cpp`).
+Edit the key map in `main_sdl.cpp` to taste.
 
 ## How it works
 
